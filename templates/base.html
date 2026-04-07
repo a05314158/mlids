@@ -1,0 +1,563 @@
+<!-- templates/base.html -->
+<!DOCTYPE html>
+<html lang="ru" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ML-IDS Security Platform{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+    :root {
+        /* ТЕМНАЯ: Истинная глубина */
+        --ids-bg: #010409;
+        --ids-body: #0d1117;
+        --ids-card: #161b22;
+        --ids-text-head: #ffffff;
+        --ids-text-body: #8b949e;
+        --ids-border: #30363d;
+        --ids-accent: #2f81f7;
+        --ids-accent-glow: rgba(47, 129, 247, 0.2);
+        --ids-success: #3fb950;
+        --ids-warning: #d29922;
+        --ids-danger: #f85149;
+        --ids-info: #58a6ff;
+    }
+
+    [data-bs-theme="light"] {
+        /* СВЕТЛАЯ: Чистый Офис */
+        --ids-bg: #f0f2f5;
+        --ids-body: #f6f8fa;
+        --ids-card: #ffffff;
+        --ids-text-head: #1a1f23;
+        --ids-text-body: #57606a;
+        --ids-border: rgba(31, 35, 40, 0.12);
+        --ids-accent: #0969da;
+        --ids-accent-glow: rgba(9, 105, 218, 0.15);
+        --ids-success: #2ea043;
+        --ids-warning: #bb800a;
+        --ids-danger: #da3633;
+        --ids-info: #0969da;
+    }
+
+    body {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background-color: var(--ids-body);
+        color: var(--ids-text-body);
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+    }
+
+    /* Типографика */
+    h1, h2, h3, h4, h5, h6, .ids-heading { color: var(--ids-text-head) !important; font-weight: 700; letter-spacing: -0.5px; }
+    .mono-font { font-family: 'JetBrains Mono', monospace; }
+    .ids-tiny-label { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ids-text-body); }
+
+    /* Глобальные Карточки (SOC Cards) */
+    .ids-card {
+        background: var(--ids-card);
+        border: 1px solid var(--ids-border);
+        border-radius: 16px;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+        overflow: hidden;
+    }
+    .ids-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--ids-accent);
+        box-shadow: 0 16px 40px var(--ids-accent-glow);
+    }
+
+    /* Прогресс бары */
+    .progress {
+        background: rgba(255,255,255,0.1);
+        height: 8px;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+    .progress-bar {
+        background: linear-gradient(90deg, var(--ids-accent), var(--ids-success));
+        border-radius: 4px;
+    }
+
+    /* Навигация (Glassmorphism) */
+    .navbar {
+        background: rgba(var(--ids-card), 0.85) !important;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-bottom: 1px solid var(--ids-border);
+        padding: 12px 0;
+        position: sticky; top: 0; z-index: 1000;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+    .navbar-brand { 
+        color: var(--ids-text-head) !important;
+        font-weight: 800; 
+        letter-spacing: 0.5px; 
+        transition: all 0.3s ease;
+    }
+    .navbar-brand:hover {
+        color: var(--ids-accent) !important;
+        transform: scale(1.02);
+    }
+    .nav-link { 
+        font-size: 14px; 
+        font-weight: 500; 
+        letter-spacing: 0.3px; 
+        color: var(--ids-text-body) !important; 
+        transition: all 0.3s ease; 
+        padding: 10px 16px !important; 
+        border-radius: 10px; 
+        margin: 0 3px; 
+        position: relative;
+        overflow: hidden;
+    }
+    .nav-link:hover, .nav-link.active { 
+        color: var(--ids-accent) !important; 
+        background: var(--ids-accent-glow); 
+    }
+    .nav-link::before {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        width: 0;
+        height: 2px;
+        background: var(--ids-accent);
+        transition: all 0.3s ease;
+        transform: translateX(-50%);
+    }
+    .nav-link:hover::before, .nav-link.active::before {
+        width: 70%;
+    }
+
+    /* Кнопки и контролы */
+    .theme-btn { 
+        cursor: pointer; 
+        width: 44px; 
+        height: 44px; 
+        display: flex; 
+        align-items: center; 
+        justify-content: center; 
+        border-radius: 50%; 
+        background: var(--ids-card); 
+        border: 1px solid var(--ids-border); 
+        color: var(--ids-text-head); 
+        transition: all 0.3s ease; 
+        position: relative;
+        overflow: hidden;
+    }
+    .theme-btn:hover { 
+        background: var(--ids-accent); 
+        color: #fff; 
+        border-color: var(--ids-accent); 
+        transform: scale(1.1) rotate(15deg);
+    }
+    .theme-btn::before {
+        content: '';
+        position: absolute;
+        top: -100%;
+        left: -100%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, transparent 20%, var(--ids-accent-glow) 80%);
+        transition: all 0.5s ease;
+        opacity: 0;
+    }
+    .theme-btn:hover::before {
+        top: -25%;
+        left: -25%;
+        opacity: 1;
+    }
+
+    .btn-ids-primary { 
+        background: var(--ids-accent); 
+        color: #fff !important; 
+        border-radius: 12px; 
+        font-weight: 600; 
+        transition: all 0.3s ease; 
+        text-decoration: none; 
+        display: inline-block; 
+        text-align: center; 
+        border: none; 
+        padding: 10px 24px;
+        box-shadow: 0 4px 15px rgba(47, 129, 247, 0.3);
+    }
+    .btn-ids-primary:hover { 
+        transform: translateY(-3px); 
+        box-shadow: 0 12px 25px var(--ids-accent-glow); 
+        background: var(--ids-accent);
+        color: #fff !important;
+    }
+    .btn-ids-secondary {
+        background: transparent;
+        color: var(--ids-text-head) !important;
+        border: 1px solid var(--ids-border);
+        border-radius: 12px;
+        padding: 10px 24px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+    .btn-ids-secondary:hover {
+        background: var(--ids-accent-glow);
+        border-color: var(--ids-accent);
+        transform: translateY(-2px);
+    }
+
+    /* Красивый скроллбар */
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: var(--ids-body); }
+    ::-webkit-scrollbar-thumb { background: var(--ids-border); border-radius: 5px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--ids-accent); }
+
+    /* Всплывающие уведомления */
+    .alert-ids { 
+        border: none; 
+        border-left: 4px solid; 
+        border-radius: 14px; 
+        background: var(--ids-card); 
+        box-shadow: 0 12px 35px rgba(0,0,0,0.15); 
+        margin-top: 20px; 
+        color: var(--ids-text-head); 
+        transform: translateX(0);
+        animation: slideInRight 0.4s ease-out;
+    }
+    .alert-success { border-left-color: var(--ids-success); }
+    .alert-danger { border-left-color: var(--ids-danger); }
+    .alert-warning { border-left-color: var(--ids-warning); }
+    .alert-info { border-left-color: var(--ids-info); }
+    
+    @keyframes slideInRight {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+
+    /* Специальные эффекты */
+    .pulse-animation {
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 var(--ids-accent-glow); }
+        70% { box-shadow: 0 0 0 10px rgba(0, 0, 0, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); }
+    }
+    
+    .glow-effect {
+        position: relative;
+    }
+    .glow-effect::after {
+        content: '';
+        position: absolute;
+        top: -2px;
+        left: -2px;
+        right: -2px;
+        bottom: -2px;
+        background: linear-gradient(45deg, var(--ids-accent), var(--ids-success), var(--ids-info));
+        border-radius: 18px;
+        z-index: -1;
+        opacity: 0.6;
+        filter: blur(5px);
+    }
+    
+    /* Формы */
+    .form-control, .form-select {
+        background-color: var(--ids-card);
+        border: 1px solid var(--ids-border);
+        color: var(--ids-text-head);
+        border-radius: 10px;
+        padding: 12px 16px;
+        transition: all 0.3s ease;
+    }
+    .form-control:focus, .form-select:focus {
+        background-color: var(--ids-card);
+        border-color: var(--ids-accent);
+        box-shadow: 0 0 0 0.25rem var(--ids-accent-glow);
+        color: var(--ids-text-head);
+    }
+    .form-control::placeholder {
+        color: var(--ids-text-body);
+        opacity: 0.7;
+    }
+    
+    /* Таблицы */
+    .table {
+        --bs-table-color: var(--ids-text-head);
+        --bs-table-bg: var(--ids-card);
+        --bs-table-border-color: var(--ids-border);
+        color: var(--ids-text-head);
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    .table th {
+        background-color: rgba(255,255,255,0.05);
+        font-weight: 600;
+        padding: 14px 16px;
+    }
+    .table td {
+        padding: 12px 16px;
+        border-top-color: var(--ids-border);
+    }
+    
+    /* Заголовки секций */
+    .section-title {
+        position: relative;
+        display: inline-block;
+        margin-bottom: 1.5rem;
+    }
+    .section-title::after {
+        content: '';
+        position: absolute;
+        bottom: -8px;
+        left: 0;
+        width: 50px;
+        height: 3px;
+        background: linear-gradient(to right, var(--ids-accent), var(--ids-info));
+        border-radius: 2px;
+    }
+    
+    /* Анимации загрузки */
+    .loading-spinner {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid rgba(255,255,255,.3);
+        border-radius: 50%;
+        border-top-color: var(--ids-accent);
+        animation: spin 1s ease-in-out infinite;
+    }
+    
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+    
+    /* Счетчики */
+    .counter-card {
+        text-align: center;
+        padding: 20px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, var(--ids-card), #1c222c);
+        transition: transform 0.3s ease;
+    }
+    .counter-card:hover {
+        transform: translateY(-5px);
+    }
+    .counter-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        background: linear-gradient(to right, var(--ids-accent), var(--ids-info));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        line-height: 1;
+    }
+    .counter-label {
+        font-size: 0.9rem;
+        color: var(--ids-text-body);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-top: 5px;
+    }
+    
+    /* Специальные состояния */
+    .status-indicator {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        margin-right: 8px;
+    }
+    .status-active {
+        background-color: var(--ids-success);
+        box-shadow: 0 0 8px var(--ids-success);
+    }
+    .status-inactive {
+        background-color: var(--ids-danger);
+    }
+    .status-warning {
+        background-color: var(--ids-warning);
+        box-shadow: 0 0 8px var(--ids-warning);
+    }
+    
+    /* Градиенты */
+    .gradient-bg {
+        background: linear-gradient(135deg, var(--ids-accent), var(--ids-info));
+    }
+    .gradient-bg-soft {
+        background: linear-gradient(135deg, rgba(47, 129, 247, 0.1), rgba(88, 166, 255, 0.1));
+    }
+    
+    /* Адаптивность */
+    @media (max-width: 768px) {
+        .navbar-brand span {
+            font-size: 14px;
+        }
+        .nav-link {
+            padding: 8px 12px !important;
+            font-size: 13px;
+        }
+        .counter-value {
+            font-size: 2rem;
+        }
+        .section-title::after {
+            width: 40px;
+        }
+    }
+    
+    /* Footer */
+    .footer-custom {
+        background: linear-gradient(to right, var(--ids-card), #1c222c);
+        border-top: 1px solid var(--ids-border);
+        padding: 30px 0;
+        margin-top: 50px;
+    }
+</style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('home') }}">
+                <div class="bg-primary bg-opacity-10 p-2 rounded-3 text-primary d-flex align-items-center justify-content-center glow-effect">
+                    <i class="fa-solid fa-shield-halved fa-lg"></i>
+                </div>
+                <span class="fw-bold">ML-IDS <span class="badge bg-danger rounded-pill ms-1" style="font-size: 9px; vertical-align: middle; font-weight: bold;">SECURE</span></span>
+            </a>
+
+            <div class="collapse navbar-collapse" id="ids-nav">
+                <div class="navbar-nav mx-auto">
+                    {% if current_user.is_authenticated %}
+                    <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}"><i class="fa-solid fa-chart-line me-2"></i>Панель</a>
+                    <a class="nav-link {% if request.endpoint == 'productivity' %}active{% endif %}" href="{{ url_for('productivity') }}"><i class="fa-solid fa-user-shield me-2"></i>Аудит Времени</a>
+                    <a class="nav-link {% if request.endpoint == 'statistics' %}active{% endif %}" href="{{ url_for('statistics') }}"><i class="fa-solid fa-network-wired me-2"></i>Узлы Сети</a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-3">
+                <div id="toggle-theme" class="theme-btn" title="Переключить тему">
+                    <i class="fa-solid fa-moon"></i>
+                </div>
+                {% if current_user.is_authenticated %}
+                <a href="{{ url_for('profile') }}" class="text-decoration-none">
+                    <div class="d-none d-lg-flex align-items-center gap-2 ids-card px-3 py-2 rounded-pill" style="border: 1px solid var(--ids-border); cursor: pointer; transition: all 0.3s ease;">
+                        <i class="fa-solid fa-circle-user text-primary fs-5"></i>
+                        <span class="small fw-bold text-white">{{ current_user.username }}</span>
+                    </div>
+                </a>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-bold" style="font-size: 11px; letter-spacing: 0.5px; transition: all 0.3s ease;"><i class="fa-solid fa-right-from-bracket me-1"></i>ВЫЙТИ</a>
+                {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold" style="font-size: 11px; letter-spacing: 0.5px; transition: all 0.3s ease;"><i class="fa-solid fa-right-to-bracket me-1"></i>ВОЙТИ</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        {% with msgs = get_flashed_messages(with_categories=true) %}
+          {% if msgs %}
+            <div class="position-fixed top-0 end-0 p-3" style="z-index: 1050; margin-top: 80px;">
+            {% for cat, msg in msgs %}
+              <div class="alert-ids alert alert-{{cat}} d-flex align-items-center px-4 py-3 mb-3" role="alert">
+                  <i class="fa-solid {% if cat == 'success' %}fa-check-circle text-success{% elif cat == 'danger' %}fa-triangle-exclamation text-danger{% elif cat == 'warning' %}fa-exclamation-triangle text-warning{% else %}fa-info-circle text-info{% endif %} me-3 fs-4"></i>
+                  <div class="fw-bold flex-grow-1">{{ msg }}</div>
+                  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+              </div>
+            {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+    </div>
+
+    <main id="main-container" class="pb-5">{% block content %}{% endblock %}</main>
+
+    <footer class="footer-custom mt-5">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6 text-center text-md-start">
+                    <div class="d-flex align-items-center justify-content-center justify-content-md-start">
+                        <i class="fa-solid fa-shield-halved text-primary me-2"></i>
+                        <span class="fw-bold">ML-IDS Security Platform</span>
+                    </div>
+                    <div class="small text-muted mt-2">
+                        &copy; 2026 Все права защищены. Защита вашей цифровой среды.
+                    </div>
+                </div>
+                <div class="col-md-6 text-center text-md-end mt-3 mt-md-0">
+                    <div class="d-flex justify-content-center justify-content-md-end gap-3">
+                        <span class="text-success">
+                            <i class="status-indicator status-active me-1"></i>
+                            Система активна
+                        </span>
+                        <span>Версия 3.0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Переключатель темы с сохранением в localStorage
+        (function() {
+            const btn = document.getElementById('toggle-theme');
+            if (!btn) return;
+            const icon = btn.querySelector('i');
+            const html = document.documentElement;
+            
+            // Восстановить сохранённую тему
+            const saved = localStorage.getItem('ids-theme');
+            if (saved) {
+                html.setAttribute('data-bs-theme', saved);
+            }
+            icon.className = html.getAttribute('data-bs-theme') === 'light' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+            
+            btn.addEventListener('click', () => {
+                const current = html.getAttribute('data-bs-theme');
+                const next = current === 'light' ? 'dark' : 'light';
+                html.setAttribute('data-bs-theme', next);
+                localStorage.setItem('ids-theme', next);
+                icon.className = next === 'light' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+            });
+        })();
+        
+        // Плавное появление элементов при загрузке
+        document.addEventListener('DOMContentLoaded', function() {
+            const elements = document.querySelectorAll('.ids-card, .counter-card');
+            elements.forEach((el, index) => {
+                setTimeout(() => {
+                    el.style.opacity = '0';
+                    el.style.transform = 'translateY(20px)';
+                    el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+                    setTimeout(() => {
+                        el.style.opacity = '1';
+                        el.style.transform = 'translateY(0)';
+                    }, 10);
+                }, index * 100);
+            });
+        });
+        
+        // Плавные переходы для навигации
+        document.querySelectorAll('a.nav-link, .btn').forEach(link => {
+            link.addEventListener('click', function(e) {
+                const href = this.getAttribute('href');
+                if (href && !href.startsWith('#') && !href.startsWith('javascript:')) {
+                    e.preventDefault();
+                    document.body.style.opacity = '0';
+                    setTimeout(() => {
+                        window.location.href = href;
+                    }, 300);
+                }
+            });
+        });
+        
+        // Анимация для уведомлений
+        document.querySelectorAll('.alert-ids').forEach(alert => {
+            setTimeout(() => {
+                alert.style.opacity = '1';
+                alert.style.transform = 'translateX(0)';
+            }, 100);
+        });
+    </script>
+</body>
+</html>

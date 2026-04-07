@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  web_api:
+    build:
+      context: .
+      dockerfile: Dockerfile.web_api
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_APP=microservices/web_api/api_server.py
+      - FLASK_ENV=development
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URI=sqlite:///site.db
+      - FLASK_SECRET_KEY=your-secret-key-here
+    depends_on:
+      - redis
+    volumes:
+      - .:/app
+    command: python -m flask run --host=0.0.0.0 --port=5000
+
+  ml_service:
+    build:
+      context: .
+      dockerfile: Dockerfile.ml_service
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URI=sqlite:///site.db
+    depends_on:
+      - redis
+    volumes:
+      - .:/app
+    command: celery -A microservices.tasks.celery_app.celery_app worker --loglevel=info
+
+  traffic_service:
+    build:
+      context: .
+      dockerfile: Dockerfile.traffic_service
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URI=sqlite:///site.db
+    depends_on:
+      - redis
+    volumes:
+      - .:/app
+    privileged: true  # Для доступа к сетевому интерфейсу
+    command: python microservices/traffic_service/sniffer_worker.py
+
+volumes:
+  redis_data:

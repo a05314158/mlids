@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Регистрация - ML-IDS{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="container">
+        <div class="row justify-content-center align-items-center min-vh-100">
+            <div class="col-lg-6 col-xl-5">
+                <div class="ids-card text-center p-5">
+                    <div class="mb-4">
+                        <div class="bg-primary bg-opacity-10 p-4 rounded-circle d-inline-flex align-items-center justify-content-center mb-3 glow-effect">
+                            <i class="fa-solid fa-user-plus text-primary" style="font-size: 3rem;"></i>
+                        </div>
+                        <h2 class="fw-bold mb-2">Создать аккаунт</h2>
+                        <p class="text-muted mb-0">Зарегистрируйтесь для доступа к системе</p>
+                    </div>
+                    
+                    <!-- Форма регистрации -->
+                    <div class="ids-card p-4 mb-4">
+                        <form method="POST" action="{{ url_for('register') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}"/>
+                            <div class="mb-4">
+                                <label for="username" class="form-label ids-tiny-label mb-2">ИМЯ ПОЛЬЗОВАТЕЛЯ</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-dark border-secondary border-opacity-25 text-primary">
+                                        <i class="fa-solid fa-user"></i>
+                                    </span>
+                                    <input type="text" class="form-control bg-dark border-secondary border-opacity-25 text-white" 
+                                           id="username" name="username" placeholder="Введите имя" required>
+                                </div>
+                                <div class="form-text text-muted small mt-2">
+                                    От 3 до 20 символов
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label for="email" class="form-label ids-tiny-label mb-2">EMAIL АДРЕС</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-dark border-secondary border-opacity-25 text-primary">
+                                        <i class="fa-solid fa-envelope"></i>
+                                    </span>
+                                    <input type="email" class="form-control bg-dark border-secondary border-opacity-25 text-white" 
+                                           id="email" name="email" placeholder="user@example.com" required>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label for="password" class="form-label ids-tiny-label mb-2">ПАРОЛЬ</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-dark border-secondary border-opacity-25 text-primary">
+                                        <i class="fa-solid fa-lock"></i>
+                                    </span>
+                                    <input type="password" class="form-control bg-dark border-secondary border-opacity-25 text-white" 
+                                           id="password" name="password" placeholder="••••••••" required>
+                                </div>
+                                <div class="form-text text-muted small mt-2">
+                                    Минимум 6 символов
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-ids-primary py-3">
+                                    <i class="fa-solid fa-user-check me-2"></i>ЗАРЕГИСТРИРОВАТЬСЯ
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Ссылка на вход -->
+                    <div class="ids-card p-3">
+                        <p class="mb-0">
+                            <i class="fa-solid fa-right-to-bracket text-primary me-1"></i>
+                            Уже есть аккаунт? 
+                            <a href="{{ url_for('login') }}" class="text-decoration-none text-primary fw-bold">
+                                Войти в систему
+                            </a>
+                        </p>
+                    </div>
+                    
+                    <!-- Информация о безопасности -->
+                    <div class="mt-4">
+                        <div class="d-flex align-items-center justify-content-center">
+                            <i class="fa-solid fa-shield-check text-success me-2"></i>
+                            <small class="text-muted">Все данные защищены шифрованием</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Анимация при загрузке
+document.addEventListener('DOMContentLoaded', function() {
+    // Анимация карточки регистрации
+    const card = document.querySelector('.ids-card');
+    card.style.opacity = '0';
+    card.style.transform = 'translateY(20px)';
+    card.style.transition = 'opacity 0.8s ease, transform 0.8s ease';
+    
+    setTimeout(() => {
+        card.style.opacity = '1';
+        card.style.transform = 'translateY(0)';
+    }, 300);
+    
+    // Анимация элементов формы
+    const formElements = document.querySelectorAll('.input-group');
+    formElements.forEach((element, index) => {
+        setTimeout(() => {
+            element.style.opacity = '0';
+            element.style.transform = 'translateX(-20px)';
+            element.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+            setTimeout(() => {
+                element.style.opacity = '1';
+                element.style.transform = 'translateX(0)';
+            }, 50);
+        }, index * 200);
+    });
+});
+</script>
+{% endblock %}

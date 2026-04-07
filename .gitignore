@@ -1,0 +1,52 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Environment & Secrets
+.env
+*.key
+
+# Databases
+*.db
+*.db-shm
+*.db-wal
+site.db
+network_ids.db
+
+# ML Models
+models/
+*.joblib
+*.keras
+*.h5
+*.npy
+
+# Logs & Runtime
+logs/
+run/
+*.log
+worker_errors.txt
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node.js
+node_modules/
+package-lock.json
+
+# Presentation artifacts (generated files)
+*.pptx
+*.png
+presentation_plots/
+real_traffic_dataset.csv
+presentation_structure.txt

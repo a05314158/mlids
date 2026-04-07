@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% block title %}Анализ сетевого трафика - ML-IDS{% endblock %}
+
+{% block content %}
+<div class="productivity-container container-fluid p-4">
+    <!-- Заголовок -->
+    <div class="dashboard-header ids-card p-4 mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center">
+            <div>
+                <h1 class="section-title mb-2"><i class="fa-solid fa-chart-pie me-3 text-info"></i>Анализ сетевого трафика</h1>
+                <p class="text-muted mb-0">Мониторинг активности, доменов и устройств в реальном времени</p>
+            </div>
+            <div class="mt-2 mt-md-0 d-flex align-items-center gap-2">
+                <a href="{{ url_for('export_data', export_format='csv') }}" class="btn btn-sm btn-ids-primary">
+                    <i class="fa-solid fa-download me-1"></i>Экспорт CSV
+                </a>
+                <span class="status-indicator status-active"></span>
+                <span class="fw-bold text-success">Активен</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Сводные карточки -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="ids-card p-4 text-center h-100">
+                <div class="mb-2"><i class="fa-solid fa-globe fa-2x text-primary"></i></div>
+                <div class="counter-value display-4 fw-bold text-primary mb-1">
+                    {{ top_domains|length if top_domains else 0 }}
+                </div>
+                <div class="counter-label text-muted small text-uppercase fw-bold">Уникальных доменов</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ids-card p-4 text-center h-100">
+                <div class="mb-2"><i class="fa-solid fa-network-wired fa-2x text-success"></i></div>
+                <div class="counter-value display-4 fw-bold text-success mb-1">
+                    {{ top_users|length if top_users else 0 }}
+                </div>
+                <div class="counter-label text-muted small text-uppercase fw-bold">Активных устройств</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ids-card p-4 text-center h-100">
+                <div class="mb-2"><i class="fa-solid fa-clock fa-2x text-warning"></i></div>
+                <div class="counter-value display-4 fw-bold text-warning mb-1">
+                    {% if top_domains %}
+                        {{ ((top_domains|map(attribute='total_time')|sum) / 60)|int }}
+                    {% else %}
+                        0
+                    {% endif %}
+                </div>
+                <div class="counter-label text-muted small text-uppercase fw-bold">Минут онлайн</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Графики -->
+    <div class="row g-4 mb-4">
+        <div class="col-xl-6">
+            <div class="ids-card h-100">
+                <div class="p-4 pb-0">
+                    <h5 class="text-theme-heading mb-0"><i class="fa-solid fa-globe me-2 text-primary"></i>Топ-10 ресурсов</h5>
+                    <p class="text-muted small mb-3">По времени активности</p>
+                </div>
+                <div class="p-4 pt-2">
+                    <canvas id="domainChart" height="280"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-6">
+            <div class="ids-card h-100">
+                <div class="p-4 pb-0">
+                    <h5 class="text-theme-heading mb-0"><i class="fa-solid fa-laptop me-2 text-success"></i>Топ-5 устройств</h5>
+                    <p class="text-muted small mb-3">По активности в сети</p>
+                </div>
+                <div class="p-4 pt-2">
+                    <canvas id="userChart" height="280"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Детальная таблица -->
+    <div class="ids-card">
+        <div class="p-4 pb-0">
+            <h5 class="text-theme-heading mb-0"><i class="fa-solid fa-table-list me-2 text-info"></i>Детализация активности</h5>
+            <p class="text-muted small mb-3">Подробная информация по каждому домену</p>
+        </div>
+        <div class="p-4 pt-0">
+            {% if top_domains %}
+            <div class="table-responsive">
+                <table class="table traffic-stats-table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px">#</th>
+                            <th>Домен</th>
+                            <th>Устройство</th>
+                            <th>Время</th>
+                            <th style="width: 200px">Активность</th>
+                            <th>Последний запрос</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in top_domains %}
+                        <tr>
+                            <td class="align-middle text-muted small">{{ loop.index }}</td>
+                            <td class="align-middle">
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-primary bg-opacity-10 p-2 rounded-circle me-3">
+                                        <i class="fa-solid fa-globe text-primary"></i>
+                                    </div>
+                                    <div>
+                                        <strong class="text-white">{{ d.domain }}</strong>
+                                        <br><small class="text-muted">веб-ресурс</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="align-middle">
+                                <code class="small bg-dark px-2 py-1 rounded">{{ d.local_ip }}</code>
+                            </td>
+                            <td class="align-middle">
+                                <span class="fw-bold text-primary">{{ (d.total_time / 60) | int }} мин</span>
+                            </td>
+                            <td class="align-middle">
+                                <div class="progress" style="height: 8px;">
+                                    {% set max_time = top_domains|map(attribute='total_time')|max %}
+                                    {% set percentage = (d.total_time / max_time * 100) if max_time > 0 else 0 %}
+                                    <div class="progress-bar" style="width: {{ percentage }}%; background: linear-gradient(90deg, var(--ids-accent), var(--ids-success));"></div>
+                                </div>
+                            </td>
+                            <td class="align-middle">
+                                <span class="text-muted small"><i class="fa-regular fa-clock me-1"></i>{{ d.last_seen.strftime('%H:%M:%S') if d.last_seen else '—' }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fa-solid fa-chart-line fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">Нет данных</h5>
+                <p class="text-muted small">Запустите мониторинг для сбора данных о трафике</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Данные для графиков
+    const domainLabels = [{% for d in top_domains %}"{{ d.domain }}",{% endfor %}].slice(0, 10);
+    const domainData = [{% for d in top_domains %}{{ (d.total_time / 60) | int }},{% endfor %}].slice(0, 10);
+
+    const userLabels = [{% for u in top_users %}"{{ u.local_ip }}",{% endfor %}].slice(0, 5);
+    const userData = [{% for u in top_users %}{{ (u.total_time / 60) | int }},{% endfor %}].slice(0, 5);
+
+    // Цвета для графиков
+    const colors = ['#2f81f7', '#3fb950', '#d29922', '#f85149', '#58a6ff', '#79c0ff', '#56d364', '#ffa657', '#bc8cff', '#ff7b72'];
+
+    // Круговая диаграмма доменов
+    if (domainLabels.length > 0) {
+        new Chart(document.getElementById('domainChart'), {
+            type: 'doughnut',
+            data: {
+                labels: domainLabels,
+                datasets: [{
+                    data: domainData,
+                    backgroundColor: colors.slice(0, domainLabels.length),
+                    borderWidth: 0,
+                    hoverOffset: 20
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            color: getComputedStyle(document.documentElement).getPropertyValue('--ids-text-body').trim(),
+                            padding: 15,
+                            usePointStyle: true,
+                            pointStyleWidth: 10
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: '#161b22',
+                        titleColor: '#ffffff',
+                        bodyColor: '#8b949e',
+                        borderColor: '#30363d',
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                        padding: 12
+                    }
+                }
+            }
+        });
+    } else {
+        document.getElementById('domainChart').parentElement.innerHTML = 
+            '<div class="text-center py-4"><i class="fa-solid fa-globe fa-2x text-muted mb-2"></i><p class="text-muted small">Нет данных о доменах</p></div>';
+    }
+
+    // Гистограмма устройств
+    if (userLabels.length > 0) {
+        new Chart(document.getElementById('userChart'), {
+            type: 'bar',
+            data: {
+                labels: userLabels,
+                datasets: [{
+                    label: 'Минуты в сети',
+                    data: userData,
+                    backgroundColor: colors.slice(0, userLabels.length).map(c => c + '99'),
+                    borderColor: colors.slice(0, userLabels.length),
+                    borderWidth: 2,
+                    borderRadius: 8,
+                    borderSkipped: false,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#161b22',
+                        titleColor: '#ffffff',
+                        bodyColor: '#8b949e',
+                        borderColor: '#30363d',
+                        borderWidth: 1,
+                        cornerRadius: 8,
+                        padding: 12
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(255, 255, 255, 0.06)' },
+                        ticks: { color: '#8b949e' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#8b949e' }
+                    }
+                }
+            }
+        });
+    } else {
+        document.getElementById('userChart').parentElement.innerHTML = 
+            '<div class="text-center py-4"><i class="fa-solid fa-laptop fa-2x text-muted mb-2"></i><p class="text-muted small">Нет данных об устройствах</p></div>';
+    }
+</script>
+{% endblock %}

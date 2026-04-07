@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% block title %}Главная - ML-IDS{% endblock %}
+
+{% block content %}
+<div class="homepage-container">
+    <!-- Герой-секция -->
+    <div class="dashboard-header ids-card p-5 mb-4">
+        <div class="row align-items-center">
+            <div class="col-lg-6 mb-5 mb-lg-0">
+                <div class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 mb-4 fw-bold" style="letter-spacing: 2px; font-size: 10px;">
+                    <i class="fa-solid fa-bolt-lightning me-2"></i> ENTERPRISE SECURITY PLATFORM
+                </div>
+
+                <h1 class="display-2 fw-bolder mb-4 text-theme-heading">
+                    Cyber <span class="text-primary">Intelligence</span><br>Driven by ML.
+                </h1>
+
+                <p class="fs-5 text-muted mb-5 pe-lg-5" style="line-height: 1.6;">
+                    Передовое обнаружение вторжений и аномалий в реальном времени. Обучайте нейросети прямо в браузере и защищайте свои узлы на уровне Enterprise.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3 mb-5">
+                    {% if current_user.is_authenticated %}
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-ids-primary btn-lg px-5 py-3 fs-6 fw-bold rounded-3">
+                            <i class="fa-solid fa-tachometer-alt me-2"></i>ПЕРЕЙТИ В ПАНЕЛЬ
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('register') }}" class="btn btn-ids-primary btn-lg px-5 py-3 fs-6 fw-bold rounded-3">
+                            <i class="fa-solid fa-user-plus me-2"></i>РЕГИСТРАЦИЯ
+                        </a>
+                        <a href="{{ url_for('login') }}" class="btn btn-ids-secondary btn-lg px-5 py-3 fs-6 fw-bold rounded-3">
+                            <i class="fa-solid fa-right-to-bracket me-2"></i>ВХОД
+                        </a>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex gap-4 opacity-75 small fw-bold text-theme-heading">
+                    <div><i class="fa-solid fa-check text-primary me-2"></i> DEEP AUTOENCODERS</div>
+                    <div><i class="fa-solid fa-check text-primary me-2"></i> ZERO-TRUST LAYER</div>
+                </div>
+            </div>
+
+            <!-- ПРАВАЯ ЧАСТЬ: ИНТЕРАКТИВНЫЙ ТЕРМИНАЛ -->
+            <div class="col-lg-6 d-none d-lg-block position-relative">
+                <!-- Фоновое свечение (адаптивное) -->
+                <div class="position-absolute bg-primary rounded-circle blur-effect" style="width: 400px; height: 400px; filter: blur(100px); opacity: 0.1; top: -50px; left: 50px; z-index: 1;"></div>
+
+                <div class="ids-card p-5 position-relative glow-effect" style="z-index: 10; transform: perspective(1000px) rotateY(-5deg) rotateX(2deg);">
+                    <div class="terminal-mockup rounded-4 overflow-hidden border border-secondary border-opacity-25 bg-dark">
+                        <!-- Заголовок терминала -->
+                        <div class="bg-black bg-opacity-50 px-3 py-2 border-bottom border-secondary border-opacity-25 d-flex gap-2">
+                            <div style="width: 10px; height: 10px; border-radius: 50%; background: #ff5f56;"></div>
+                            <div style="width: 10px; height: 10px; border-radius: 50%; background: #ffbd2e;"></div>
+                            <div style="width: 10px; height: 10px; border-radius: 50%; background: #27c93f;"></div>
+                        </div>
+                        <!-- Текст терминала -->
+                        <div class="p-4 mono-font" style="font-size: 12px; min-height: 200px; color: #7ee787;">
+                            <span class="text-primary">user@ml-core:~$</span> ml-ids status --check<br>
+                            <span class="text-white opacity-50">[0.02s]</span> Checking neural integrity... <span class="text-success">[OK]</span><br>
+                            <span class="text-white opacity-50">[0.05s]</span> Loading DeepAutoEncoder model...<br>
+                            <span class="text-white opacity-50">[0.12s]</span> Model accuracy: <span class="text-info">99.82%</span><br>
+                            <span class="text-primary">user@ml-core:~$</span> <span class="typing-text">_</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 d-flex justify-content-between align-items-center">
+                        <span class="ids-tiny-label opacity-50">NODE SECURITY STATUS</span>
+                        <span class="badge bg-primary text-white px-3 py-1 rounded-pill" style="font-size: 10px;">99.8% PROTECTED</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Статистика -->
+    {% if current_user.is_authenticated %}
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="counter-card ids-card h-100 text-center">
+                <i class="fa-solid fa-brain text-primary mb-2" style="font-size: 2rem;"></i>
+                <div class="counter-value" id="active-models">0</div>
+                <div class="counter-label">Активных моделей</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="counter-card ids-card h-100 text-center">
+                <i class="fa-solid fa-network-wired text-info mb-2" style="font-size: 2rem;"></i>
+                <div class="counter-value" id="monitored-ips">0</div>
+                <div class="counter-label">Мониторинг IP</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="counter-card ids-card h-100 text-center">
+                <i class="fa-solid fa-bug text-danger mb-2" style="font-size: 2rem;"></i>
+                <div class="counter-value" id="detected-threats">0</div>
+                <div class="counter-label">Обнаружено угроз</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="counter-card ids-card h-100 text-center">
+                <i class="fa-solid fa-clock text-success mb-2" style="font-size: 2rem;"></i>
+                <div class="counter-value" id="uptime">0%</div>
+                <div class="counter-label">Время работы</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Возможности -->
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="ids-card h-100 p-4">
+                <div class="d-flex align-items-start">
+                    <div class="bg-primary bg-opacity-10 p-3 rounded-circle me-3">
+                        <i class="fa-solid fa-robot text-primary"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-3">AI-Детекция</h5>
+                        <p class="text-muted">Используем передовые алгоритмы машинного обучения для обнаружения аномалий и вредоносной активности в сетевом трафике.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ids-card h-100 p-4">
+                <div class="d-flex align-items-start">
+                    <div class="bg-info bg-opacity-10 p-3 rounded-circle me-3">
+                        <i class="fa-solid fa-bolt text-info"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-3">Реальное время</h5>
+                        <p class="text-muted">Анализ трафика в реальном времени с мгновенным реагированием на обнаруженные угрозы.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ids-card h-100 p-4">
+                <div class="d-flex align-items-start">
+                    <div class="bg-success bg-opacity-10 p-3 rounded-circle me-3">
+                        <i class="fa-solid fa-chart-line text-success"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-3">Аналитика</h5>
+                        <p class="text-muted">Подробная статистика и аналитика активности сети для принятия обоснованных решений.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Призыв к действию -->
+    {% if not current_user.is_authenticated %}
+    <div class="ids-card p-5 mt-4 text-center">
+        <h2 class="mb-4">Начните защищать свою сеть сегодня</h2>
+        <p class="text-muted mb-4">Присоединяйтесь к тысячам специалистов по информационной безопасности, использующих нашу платформу</p>
+        <a class="btn btn-ids-primary btn-lg px-5 py-3" href="{{ url_for('register') }}">
+            <i class="fa-solid fa-rocket me-2"></i>Начать бесплатно
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+// Анимация при загрузке
+document.addEventListener('DOMContentLoaded', function() {
+    // Анимация терминала
+    const terminalText = document.querySelector('.typing-text');
+    if(terminalText) {
+        let dots = '';
+        setInterval(() => {
+            dots = dots.length >= 3 ? '' : dots + '.';
+            terminalText.textContent = dots + '_';
+        }, 500);
+    }
+
+    // Анимация карточек возможностей
+    const featureCards = document.querySelectorAll('.ids-card:not(.dashboard-header)');
+    featureCards.forEach((card, index) => {
+        setTimeout(() => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(30px)';
+            card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+            setTimeout(() => {
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, 10);
+        }, index * 200);
+    });
+
+    // Анимация счетчиков (только если пользователь авторизован)
+    {% if current_user.is_authenticated %}
+    const counters = document.querySelectorAll('.counter-value');
+    counters.forEach(counter => {
+        const originalValue = counter.textContent;
+        counter.textContent = '0';
+
+        let startTime = null;
+        const duration = 2000; // 2 seconds
+
+        function animateCount(timestamp) {
+            if (!startTime) startTime = timestamp;
+            const progress = Math.min((timestamp - startTime) / duration, 1);
+
+            // Simple linear interpolation
+            const currentValue = Math.floor(progress * parseInt(originalValue));
+            counter.textContent = currentValue === parseInt(originalValue) ? originalValue : currentValue;
+
+            if (progress < 1) {
+                requestAnimationFrame(animateCount);
+            } else {
+                counter.textContent = originalValue;
+            }
+        }
+
+        requestAnimationFrame(animateCount);
+    });
+    {% endif %}
+});
+
+// Анимация пульсации для эффекта
+document.addEventListener('DOMContentLoaded', function() {
+    const pulseElements = document.querySelectorAll('.blur-effect');
+    pulseElements.forEach(el => {
+        el.style.animation = 'pulse 6s infinite alternate';
+    });
+});
+</script>
+<style>
+.typing-text { animation: blink 1s infinite; }
+@keyframes blink { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
+
+.shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); }
+.blur-effect { animation: pulse 6s infinite alternate; }
+@keyframes pulse { from { opacity: 0.05; } to { opacity: 0.15; transform: scale(1.1); } }
+
+/* Адаптивный цвет текста для заголовков в зависимости от темы */
+[data-bs-theme="dark"] .text-theme-heading { color: white !important; }
+[data-bs-theme="light"] .text-theme-heading { color: #1a1f23 !important; }
+</style>
+{% endblock %}

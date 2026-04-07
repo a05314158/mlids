@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% block title %}Панель мониторинга - ML-IDS{% endblock %}
+
+{% block content %}
+<div class="dashboard-container container-fluid p-4">
+    <!-- Заголовок и Статус -->
+    <div class="dashboard-header ids-card p-4 mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center">
+            <div>
+                <h1 class="section-title mb-2">Панель мониторинга</h1>
+                <p class="text-muted mb-0" id="system-mode-text">Инициализация системы...</p>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <div id="threat-indicator" class="px-4 py-2 rounded-pill border border-secondary bg-dark d-flex align-items-center">
+                    <span id="threat-status-dot" class="status-indicator status-active me-2"></span>
+                    <span id="threat-status-text" class="fw-bold">ОЖИДАНИЕ</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Управление -->
+        <div class="col-lg-4">
+            <div class="ids-card p-4 h-100">
+                <h5 class="mb-4 text-theme-heading"><i class="fa-solid fa-gears me-2 text-primary"></i>Управление</h5>
+                <div class="mb-3">
+                    <label class="ids-tiny-label mb-2">Сетевой интерфейс</label>
+                    <select id="interface-select" class="form-select bg-dark text-white border-secondary">
+                        {% for iface in interfaces %}
+                            <option value="{{ iface.value }}">{{ iface.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button id="start-monitoring-btn" class="btn btn-ids-primary w-100 py-3 fw-bold mb-2">
+                    <i class="fa-solid fa-play me-2"></i>ЗАПУСТИТЬ МОНИТОРИНГ
+                </button>
+                <button id="stop-monitoring-btn" class="btn btn-outline-danger w-100 py-3 fw-bold mb-3" disabled>
+                    <i class="fa-solid fa-stop me-2"></i>ОСТАНОВИТЬ
+                </button>
+                <hr class="border-secondary">
+                <h6 class="text-theme-heading mb-3"><i class="fa-solid fa-brain me-2 text-info"></i>Модели</h6>
+                <div id="models-list" class="mb-3">
+                    {% if models %}
+                        {% for m in models %}
+                        <div class="d-flex justify-content-between align-items-center mb-2 p-2 rounded" style="background: rgba(255,255,255,0.05);">
+                            <div>
+                                <small class="fw-bold">{{ m.name }}</small>
+                                <br><small class="text-muted">{{ m.model_type }}</small>
+                            </div>
+                            <div class="d-flex gap-1">
+                                {% if m.model_path %}
+                                    {% if m.is_active %}
+                                        <span class="badge bg-success">Активна</span>
+                                    {% else %}
+                                        <button class="btn btn-sm btn-outline-success activate-btn" data-id="{{ m.id }}">Активировать</button>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="badge bg-warning text-dark">Не обучена</span>
+                                {% endif %}
+                                <button class="btn btn-sm btn-outline-danger delete-btn" data-id="{{ m.id }}"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted small">Нет моделей. Создайте первую!</p>
+                    {% endif %}
+                </div>
+                <button id="create-model-btn" class="btn btn-outline-info w-100 btn-sm">
+                    <i class="fa-solid fa-plus me-1"></i>Создать модель
+                </button>
+            </div>
+        </div>
+
+        <!-- График аномалий -->
+        <div class="col-lg-8">
+            <div class="ids-card p-4 h-100">
+                <h5 class="mb-4 text-theme-heading"><i class="fa-solid fa-chart-line me-2 text-info"></i>Динамика аномалий</h5>
+                <div style="height: 300px;">
+                    <canvas id="scoreChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Журнал событий -->
+    <div class="ids-card mt-4 p-4">
+        <h5 class="mb-3 text-theme-heading"><i class="fa-solid fa-scroll me-2 text-warning"></i>Системный журнал</h5>
+        <div id="log-box" class="bg-black rounded p-3 mono-font" style="height: 200px; overflow-y: auto; font-size: 13px; border: 1px solid #30363d;">
+            <div class="text-muted">Система готова. Ожидание запуска...</div>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка создания модели -->
+<div class="modal fade" id="createModelModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">Создать новую модель</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Название</label>
+                    <input type="text" id="model-name-input" class="form-control bg-dark text-white border-secondary" placeholder="Моя модель" value="Model {{ range(1000,9999) | random }}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Тип модели</label>
+                    <select id="model-type-select" class="form-select bg-dark text-white border-secondary">
+                        <option value="isolation_forest">Isolation Forest (быстро)</option>
+                        <option value="tensorflow">Neural Autoencoder (точно)</option>
+                    </select>
+                </div>
+                <div class="text-muted small">
+                    <i class="fa-solid fa-info-circle me-1"></i>
+                    Модель обучится на реальном трафике (~{{ config.TRAIN_DURATION_MINUTES if config else 1 }} мин).
+                </div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" id="confirm-create-model" class="btn btn-ids-primary">Создать и обучить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// График
+const ctx = document.getElementById('scoreChart').getContext('2d');
+const scoreChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: [], datasets: [{ label: 'Threat Score', data: [], borderColor: '#2f81f7', backgroundColor: 'rgba(47, 129, 247, 0.1)', fill: true, tension: 0.4 }] },
+    options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: { y: { min: 0, max: 1, grid: { color: '#30363d' } }, x: { grid: { color: '#30363d' } } }
+    }
+});
+
+// Обновление дашборда
+function updateDashboard() {
+    fetch("{{ url_for('status') }}")
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById('system-mode-text').textContent = "Режим: " + data.mode;
+            if(data.current_score > 0.5) {
+                document.getElementById('threat-status-text').textContent = "УГРОЗА ОБНАРУЖЕНА";
+                document.getElementById('threat-status-dot').className = 'status-indicator status-warning pulse-animation';
+            } else {
+                document.getElementById('threat-status-text').textContent = "БЕЗОПАСНО";
+                document.getElementById('threat-status-dot').className = 'status-indicator status-active';
+            }
+            const now = new Date().toLocaleTimeString().split(' ')[0];
+            scoreChart.data.labels.push(now);
+            scoreChart.data.datasets[0].data.push(data.current_score);
+            if(scoreChart.data.labels.length > 20) {
+                scoreChart.data.labels.shift();
+                scoreChart.data.datasets[0].data.shift();
+            }
+            scoreChart.update();
+            const logBox = document.getElementById('log-box');
+            if(data.log && data.log.length > 0) {
+                logBox.innerHTML = data.log.map(l => `<div class="mb-1">${l}</div>`).join('');
+            }
+        });
+}
+
+// Запуск мониторинга
+document.getElementById('start-monitoring-btn').addEventListener('click', () => {
+    const iface = document.getElementById('interface-select').value;
+    fetch("{{ url_for('start_worker') }}", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+        body: JSON.stringify({ interface: iface })
+    })
+    .then(r => r.json())
+    .then(data => {
+        document.getElementById('start-monitoring-btn').disabled = true;
+        document.getElementById('stop-monitoring-btn').disabled = false;
+        if (data.mode === 'training') {
+            alert("Воркер запущен! Модель обучается (~1 мин). Мониторинг начнётся автоматически.");
+        } else {
+            alert("Мониторинг запущен!");
+        }
+    })
+    .catch(err => alert("Ошибка: " + err));
+});
+
+// Остановка
+document.getElementById('stop-monitoring-btn').addEventListener('click', () => {
+    fetch("{{ url_for('stop_monitoring') }}", {
+        method: 'POST',
+        headers: {'X-CSRFToken': '{{ csrf_token }}'}
+    }).then(() => {
+        document.getElementById('start-monitoring-btn').disabled = false;
+        document.getElementById('stop-monitoring-btn').disabled = true;
+    });
+});
+
+// Создание модели
+document.getElementById('create-model-btn').addEventListener('click', () => {
+    const modal = new bootstrap.Modal(document.getElementById('createModelModal'));
+    modal.show();
+});
+
+document.getElementById('confirm-create-model').addEventListener('click', () => {
+    const name = document.getElementById('model-name-input').value;
+    const type = document.getElementById('model-type-select').value;
+    fetch("{{ url_for('create_model') }}", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+        body: JSON.stringify({ model_name: name, model_type: type })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.status === 'ok') {
+            alert("Модель создана! Запустите мониторинг для обучения.");
+            location.reload();
+        } else {
+            alert("Ошибка создания модели");
+        }
+    });
+    bootstrap.Modal.getInstance(document.getElementById('createModelModal')).hide();
+});
+
+// Активация модели
+document.querySelectorAll('.activate-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const modelId = btn.dataset.id;
+        const iface = document.getElementById('interface-select').value;
+        fetch("{{ url_for('activate_model') }}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+            body: JSON.stringify({ model_id: modelId, interface: iface })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.status === 'ok') {
+                alert("Модель активирована! Запустите мониторинг.");
+                location.reload();
+            }
+        });
+    });
+});
+
+// Удаление модели
+document.querySelectorAll('.delete-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        if (confirm("Удалить модель?")) {
+            fetch("{{ url_for('delete_model') }}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+                body: JSON.stringify({ model_id: btn.dataset.id })
+            }).then(() => location.reload());
+        }
+    });
+});
+
+setInterval(updateDashboard, 2000);
+</script>
+{% endblock %}

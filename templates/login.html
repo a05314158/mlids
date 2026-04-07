@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Вход в систему - ML-IDS{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="container">
+        <div class="row justify-content-center align-items-center min-vh-100">
+            <div class="col-lg-6 col-xl-5">
+                <div class="ids-card text-center p-5">
+                    <div class="mb-4">
+                        <div class="bg-primary bg-opacity-10 p-4 rounded-circle d-inline-flex align-items-center justify-content-center mb-3 glow-effect">
+                            <i class="fa-solid fa-shield-halved text-primary" style="font-size: 3rem;"></i>
+                        </div>
+                        <h2 class="fw-bold mb-2">Добро пожаловать в ML-IDS</h2>
+                        <p class="text-muted mb-0">Введите учетные данные для доступа к системе</p>
+                    </div>
+                    
+                    <!-- Форма входа -->
+                    <div class="ids-card p-4 mb-4">
+                        <form method="POST" action="{{ url_for('login') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}"/>
+                            <div class="mb-4">
+                                <label for="email" class="form-label ids-tiny-label mb-2">EMAIL АДРЕС</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-dark border-secondary border-opacity-25 text-primary">
+                                        <i class="fa-solid fa-envelope"></i>
+                                    </span>
+                                    <input type="email" class="form-control bg-dark border-secondary border-opacity-25 text-white" 
+                                           id="email" name="email" placeholder="user@example.com" required>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label for="password" class="form-label ids-tiny-label mb-2">ПАРОЛЬ</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-dark border-secondary border-opacity-25 text-primary">
+                                        <i class="fa-solid fa-lock"></i>
+                                    </span>
+                                    <input type="password" class="form-control bg-dark border-secondary border-opacity-25 text-white" 
+                                           id="password" name="password" placeholder="••••••••" required>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="remember">
+                                    <label class="form-check-label text-muted" for="remember">
+                                        Запомнить меня
+                                    </label>
+                                </div>
+                                <a href="#" class="text-decoration-none text-primary">
+                                    <small>Забыли пароль?</small>
+                                </a>
+                            </div>
+                            
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-ids-primary py-3">
+                                    <i class="fa-solid fa-right-to-bracket me-2"></i>ВОЙТИ В СИСТЕМУ
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Ссылка на регистрацию -->
+                    <div class="ids-card p-3">
+                        <p class="mb-0">
+                            <i class="fa-solid fa-user-plus text-primary me-1"></i>
+                            Нет аккаунта? 
+                            <a href="{{ url_for('register') }}" class="text-decoration-none text-primary fw-bold">
+                                Зарегистрируйтесь сейчас
+                            </a>
+                        </p>
+                    </div>
+                    
+                    <!-- Информация о безопасности -->
+                    <div class="mt-4">
+                        <div class="d-flex align-items-center justify-content-center">
+                            <i class="fa-solid fa-shield-check text-success me-2"></i>
+                            <small class="text-muted">Двухфакторная аутентификация рекомендуется</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Анимация при загрузке
+document.addEventListener('DOMContentLoaded', function() {
+    // Анимация карточки входа
+    const card = document.querySelector('.ids-card');
+    card.style.opacity = '0';
+    card.style.transform = 'translateY(20px)';
+    card.style.transition = 'opacity 0.8s ease, transform 0.8s ease';
+    
+    setTimeout(() => {
+        card.style.opacity = '1';
+        card.style.transform = 'translateY(0)';
+    }, 300);
+    
+    // Анимация элементов формы
+    const formElements = document.querySelectorAll('.input-group');
+    formElements.forEach((element, index) => {
+        setTimeout(() => {
+            element.style.opacity = '0';
+            element.style.transform = 'translateX(-20px)';
+            element.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+            setTimeout(() => {
+                element.style.opacity = '1';
+                element.style.transform = 'translateX(0)';
+            }, 50);
+        }, index * 200);
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block title %}Статистика трафика - ML-IDS{% endblock %}
+
+{% block content %}
+<div class="statistics-container">
+    <!-- Заголовок -->
+    <div class="dashboard-header ids-card p-4 mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center">
+            <div>
+                <h1 class="section-title mb-2">Статистика сетевого трафика</h1>
+                <p class="text-muted mb-0">Анализ активности и протоколов в реальном времени</p>
+            </div>
+            <div class="mt-2 mt-md-0 d-flex align-items-center gap-2">
+                <a href="{{ url_for('export_data', export_format='csv') }}" class="btn btn-sm btn-ids-primary me-2">
+                    <i class="fa-solid fa-download me-1"></i>Экспорт CSV
+                </a>
+                <span class="status-indicator status-active"></span>
+                <span class="fw-bold text-success">Мониторинг активен</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Панель управления -->
+    <div class="ids-card mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h5 class="mb-0"><i class="fa-solid fa-chart-simple me-2"></i>Фильтр данных</h5>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <div class="d-flex align-items-center justify-content-md-end gap-2">
+                        <label for="period" class="form-label ids-tiny-label mb-0">Период:</label>
+                        <div class="btn-group shadow-sm" role="group">
+                            <a href="?period=hour" class="btn btn-ids-secondary {% if period == 'hour' %} active {% endif %}">
+                                <i class="fa-regular fa-clock me-1"></i>Час
+                            </a>
+                            <a href="?period=day" class="btn btn-ids-secondary {% if period == 'day' %} active {% endif %}">
+                                <i class="fa-solid fa-calendar-day me-1"></i>День
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if stats %}
+    <!-- Статистика -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="counter-card ids-card h-100">
+                <div class="counter-value">{{ stats|length }}</div>
+                <div class="counter-label">Уникальных IP</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="counter-card ids-card h-100">
+                <div class="counter-value" id="total-bytes">
+                    {% set total_mb = stats|sum(attribute='mb')|round(2) %}
+                    {{ total_mb }}
+                </div>
+                <div class="counter-label">Всего МБ</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="counter-card ids-card h-100">
+                <div class="counter-value" id="total-packets">
+                    {% set total_packets = stats|sum(attribute='packets') %}
+                    {{ total_packets }}
+                </div>
+                <div class="counter-label">Всего пакетов</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="counter-card ids-card h-100">
+                <div class="counter-value" id="avg-bytes">
+                    {% set avg_mb = (stats|sum(attribute='mb') / stats|length)|round(2) if stats else 0 %}
+                    {{ avg_mb }}
+                </div>
+                <div class="counter-label">Среднее/IP</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Таблица статистики -->
+    <div class="ids-card">
+        <div class="card-header">
+            <h4 class="mb-0"><i class="fa-solid fa-network-wired me-2"></i>Подробная статистика</h4>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table traffic-stats-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>IP-адрес</th>
+                            <th>Объем данных</th>
+                            <th>Количество пакетов</th>
+                            <th>Протоколы</th>
+                            <th>Последняя активность</th>
+                            <th>Уровень активности</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stat in stats %}
+                        <tr class="ids-card">
+                            <td class="align-middle">
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-primary bg-opacity-10 p-2 rounded-circle me-2">
+                                        <i class="fa-solid fa-network-wired text-primary"></i>
+                                    </div>
+                                    <div>
+                                        <span class="fw-bold mono-font">{{ stat.ip }}</span>
+                                        <div class="small text-muted">{{ stat.ip|replace('.', '|')|length }}-bit адрес</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="align-middle">
+                                <div class="fw-bold text-primary">{{ "%.2f"|format(stat.mb) }} <span class="text-muted">МБ</span></div>
+                                <div class="progress mt-1" style="height: 6px;">
+                                    {% set max_mb = stats | map(attribute='mb') | max %}
+                                    {% set percentage = (stat.mb / max_mb * 100) if max_mb and max_mb > 0 else 0 %}
+                                    <div class="progress-bar bg-gradient-primary" style="width: {{ percentage }}%"></div>
+                                </div>
+                            </td>
+                            <td class="align-middle">
+                                <div class="fw-bold text-success">{{ stat.packets }}</div>
+                                <div class="small text-muted">пакетов</div>
+                            </td>
+                            <td class="align-middle">
+                                <div class="d-flex flex-wrap gap-1">
+                                    {% for proto in stat.protos.split(',') %}
+                                    {% if proto %}
+                                    <span class="badge bg-primary bg-opacity-25 text-primary fw-normal">{{ proto.strip() }}</span>
+                                    {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </td>
+                            <td class="align-middle">
+                                <div class="d-flex align-items-center">
+                                    <i class="fa-regular fa-clock text-muted me-1"></i>
+                                    <span>{{ stat.last_seen }}</span>
+                                </div>
+                            </td>
+                            <td class="align-middle">
+                                <div class="d-flex justify-content-center">
+                                    {% if stat.mb > (stats|sum(attribute='mb') / stats|length) * 1.5 %}
+                                        <span class="badge bg-danger bg-opacity-25 text-danger">Высокий</span>
+                                    {% elif stat.mb > (stats|sum(attribute='mb') / stats|length) * 0.5 %}
+                                        <span class="badge bg-warning bg-opacity-25 text-warning">Средний</span>
+                                    {% else %}
+                                        <span class="badge bg-success bg-opacity-25 text-success">Низкий</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- Сообщение при отсутствии данных -->
+    <div class="ids-card text-center p-5">
+        <div class="mb-4">
+            <i class="fa-solid fa-chart-network text-muted" style="font-size: 4rem;"></i>
+        </div>
+        <h5 class="text-muted">Нет данных для отображения</h5>
+        <p class="text-muted mb-0">Нет собранных данных за выбранный период времени</p>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+// Анимация при загрузке таблицы
+document.addEventListener('DOMContentLoaded', function() {
+    // Анимация строк таблицы
+    const rows = document.querySelectorAll('tbody tr');
+    rows.forEach((row, index) => {
+        setTimeout(() => {
+            row.style.opacity = '0';
+            row.style.transform = 'translateY(20px)';
+            row.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+            setTimeout(() => {
+                row.style.opacity = '1';
+                row.style.transform = 'translateY(0)';
+            }, 50);
+        }, index * 100);
+    });
+    
+    // Анимация счетчиков
+    const counters = document.querySelectorAll('.counter-value');
+    counters.forEach(counter => {
+        const originalValue = counter.textContent;
+        counter.textContent = '0';
+        
+        let startTime = null;
+        const duration = 2000; // 2 seconds
+        
+        function animateCount(timestamp) {
+            if (!startTime) startTime = timestamp;
+            const progress = Math.min((timestamp - startTime) / duration, 1);
+            
+            // Simple linear interpolation
+            const currentValue = Math.floor(progress * parseInt(originalValue));
+            counter.textContent = currentValue === parseInt(originalValue) ? originalValue : currentValue;
+            
+            if (progress < 1) {
+                requestAnimationFrame(animateCount);
+            } else {
+                counter.textContent = originalValue;
+            }
+        }
+        
+        requestAnimationFrame(animateCount);
+    });
+    
+    // Анимация прогресс-баров
+    const progressBars = document.querySelectorAll('.progress-bar');
+    progressBars.forEach(bar => {
+        const originalWidth = bar.style.width;
+        bar.style.width = '0%';
+        
+        setTimeout(() => {
+            bar.style.transition = 'width 1.5s ease-in-out';
+            bar.style.width = originalWidth;
+        }, 500);
+    });
+});
+</script>
+{% endblock %}

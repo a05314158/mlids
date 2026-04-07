@@ -1,0 +1,17 @@
+FROM python:3.9-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y \
+    libpcap-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . .
+
+# Устанавливаем права CAP_NET_RAW для захвата сетевых пакетов
+RUN setcap 'cap_net_raw+ep' $(which python) || true
+
+CMD ["python", "microservices/traffic_service/sniffer_worker.py"]
